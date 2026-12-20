@@ -1,0 +1,98 @@
+// Prisma Schema for খাতামুন নাবিঈন (Khatamun Nabiyyin)
+// Note: Uses "sqlite" for zero-config local development.
+// For production PostgreSQL (Supabase / Neon), switch provider to "postgresql".
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Category {
+  id          String    @id @default(cuid())
+  nameBn      String
+  nameEn      String
+  slug        String    @unique
+  description String
+  order       Int       @default(0)
+  articles    Article[]
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+model Author {
+  id                 String    @id @default(cuid())
+  name               String
+  slug               String    @unique
+  bio                String
+  avatarUrl          String?
+  era                String?
+  roleTitle          String?
+  articlesAuthored   Article[] @relation("AuthoredArticles")
+  articlesTranslated Article[] @relation("TranslatedArticles")
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+}
+
+model Series {
+  id          String    @id @default(cuid())
+  title       String
+  slug        String    @unique
+  description String
+  type        String    @default("RACHANA") // "RACHANA" | "TARJAMA"
+  status      String    @default("ONGOING") // "ONGOING" | "COMPLETED"
+  articles    Article[]
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+model Tag {
+  id       String    @id @default(cuid())
+  name     String
+  slug     String    @unique
+  articles Article[]
+}
+
+model Article {
+  id            String   @id @default(cuid())
+  title         String
+  slug          String   @unique
+  subtitle      String?
+  excerpt       String
+  content       String
+  coverImage    String?
+  categoryId    String
+  category      Category @relation(fields: [categoryId], references: [id])
+  authorId      String
+  author        Author   @relation("AuthoredArticles", fields: [authorId], references: [id])
+  translatorId  String?
+  translator    Author?  @relation("TranslatedArticles", fields: [translatorId], references: [id])
+  seriesId      String?
+  series        Series?  @relation(fields: [seriesId], references: [id])
+  episodeNumber Int?
+  tags          Tag[]
+  readingTime   Int      @default(5)
+  publishedAt   DateTime @default(now())
+  status        String   @default("PUBLISHED") // "DRAFT" | "PUBLISHED"
+  isFeatured    Boolean  @default(false)
+  isCoverStory  Boolean  @default(false)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([categoryId, status, publishedAt])
+  @@index([seriesId, episodeNumber])
+  @@index([authorId])
+}
+
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         String   @default("EDITOR") // "ADMIN" | "EDITOR"
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
